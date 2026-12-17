@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1411">
+<title>Diário de Abastecimento</title>
+<style>
+:root{
+  --bg:#0b1411;--panel:#14201b;--panel2:#1a2923;--ink:#e8efe9;--muted:#93a39a;--line:#26372f;
+  --accent:#3cc08f;--accent-ink:#06140e;--amber:#f5b53a;--danger:#f2867e;--field:#0f1915;
+  --est:#8f8fd6;
+  --display:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;
+  --body:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:16px;line-height:1.4;padding:calc(14px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-family:var(--display);font-weight:700;font-size:30px;line-height:1;text-transform:uppercase;letter-spacing:.01em}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.sub small{display:block;font-size:11px;font-style:italic;opacity:.75;margin-top:2px}
+.status{font-size:12px;color:var(--muted);text-align:right}
+.status b{color:var(--accent);font-weight:600}
+h2{margin:0 0 10px;font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lcd{background:#050a08;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.lcd div{display:grid;gap:1px;min-width:0}
+.lcd small{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;color:#8fa39a;font-size:12px}
+.lcd b{font-family:var(--mono);font-weight:600;color:var(--amber);font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd em{font-style:normal;color:#8fa39a;font-size:12px;font-family:var(--mono)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:grid;gap:4px;min-width:0}
+.f.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+input{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-family:var(--mono);font-size:18px;min-height:52px}
+input#posto{font-family:var(--body);font-size:16px}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.calc{font-family:var(--mono);font-size:14px;color:var(--amber);min-height:1.3em;margin:10px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px 18px;font-weight:600;cursor:pointer;min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:18px;flex:1;min-width:160px}
+.btn.amber{background:var(--amber);border-color:var(--amber);color:#1a1100}
+.btn.ghost{background:transparent}
+.btn:active{filter:brightness(1.15)}
+.msg{font-size:14px;color:var(--muted)}
+.msg.err{color:var(--danger)}
+.msg.ok{color:var(--accent)}
+.list{display:grid;gap:8px}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.item .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.item .d{font-weight:700}
+.item .km{font-family:var(--mono);color:var(--muted);font-size:14px}
+.item .pill{font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--est);color:var(--est)}
+.item .val{font-family:var(--mono);font-size:18px;font-weight:600;text-align:right;color:var(--amber)}
+.item .det{grid-column:1/-1;font-family:var(--mono);font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.item .det b{color:var(--ink);font-weight:600}
+.item .posto{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.item .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.item .acts button{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--muted);min-height:36px}
+.item .acts button.del{color:var(--danger)}
+.chart svg{width:100%;height:auto;display:block}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#eef5f0;color:#0b1411;padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+/* multimídia / paisagem */
+@media (min-width:820px){
+  .lcd{grid-template-columns:repeat(5,1fr)}
+  .main{display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:14px;align-items:start}
+  .grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Diário de <span>Abastecimento</span></h1>
+      <div class="sub">Saveiro · KM, litros e valor de cada parada<small>criado por Adauto</small></div>
+    </div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <section class="lcd" aria-label="Resumo">
+    <div><small>Total gasto</small><b id="sTotal">R$ 0,00</b><em id="sCount">0 abastecimentos</em></div>
+    <div><small>Litros</small><b id="sLitros">0 L</b><em id="sPreco">—</em></div>
+    <div><small>Consumo médio</small><b id="sCons">—</b><em id="sKm">0 km</em></div>
+    <div><small>Custo por km</small><b id="sCkm">—</b><em>gasto ÷ km rodados</em></div>
+    <div><small>Último KM</small><b id="sLastKm">—</b><em id="sLast">—</em></div>
+  </section>
+
+  <div class="main">
+    <div style="display:grid;gap:14px">
+      <form class="panel" id="form" autocomplete="off">
+        <h2 id="formTitle">Novo abastecimento</h2>
+        <div class="grid">
+          <div class="f"><label for="data">Dia</label><input type="date" id="data" required></div>
+          <div class="f"><label for="km">KM (painel)</label><input id="km" inputmode="numeric" placeholder="4293" required></div>
+          <div class="f"><label for="litros">Litros</label><input id="litros" inputmode="decimal" placeholder="45,38" required></div>
+          <div class="f"><label for="valor">Valor total (R$)</label><input id="valor" inputmode="decimal" placeholder="335,35" required></div>
+          <div class="f full"><label for="posto">Posto</label><input id="posto" list="postos" maxlength="80" placeholder="Ex.: Shell V-Power"><datalist id="postos"></datalist></div>
+        </div>
+        <div class="calc" id="calc"></div>
+        <div class="actions">
+          <button type="submit" class="btn pri" id="save">Salvar</button>
+          <button type="button" class="btn ghost hidden" id="cancel">Cancelar</button>
+        </div>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+
+      <section class="panel">
+        <h2>Backup (para não perder nada)</h2>
+        <div class="actions" style="margin-top:0">
+          <button type="button" class="btn amber" id="bkp">💾 Fazer backup</button>
+          <label class="btn" for="rest" style="text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)">📂 Restaurar backup</label>
+          <input type="file" id="rest" accept=".json,application/json,text/plain,*/*" class="hidden">
+        </div>
+        <p class="note" id="bkpNote">Os abastecimentos ficam salvos neste aparelho. O <b>backup</b> gera um arquivo com tudo: mande para o seu Google Drive ou para o seu WhatsApp. Num celular novo, instale o app e toque em <b>Restaurar backup</b>.</p>
+        <div class="msg" id="bmsg" role="status"></div>
+      </section>
+
+      <section class="panel hidden" id="upCard">
+        <h2>Atualização do app · <span id="upVer"></span></h2>
+        <div class="actions" style="margin-top:0">
+          <button type="button" class="btn" id="upChk">Procurar atualização</button>
+          <button type="button" class="btn pri hidden" id="upGo">Baixar e instalar</button>
+        </div>
+        <div class="msg" id="upSt"></div>
+      </section>
+    </div>
+
+    <div style="display:grid;gap:14px">
+      <section class="panel">
+        <h2>Consumo (km/L) por abastecimento</h2>
+        <div class="chart" id="chart"></div>
+      </section>
+      <section class="panel">
+        <h2>Histórico</h2>
+        <div class="list" id="rows"></div>
+        <p class="note">O consumo compara o KM com o abastecimento anterior e divide pelos litros colocados agora. Fica mais preciso se você encher o tanque toda vez.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="native.bundle.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=(n,d=2)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtDate=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const today=()=>{const t=new Date();t.setMinutes(t.getMinutes()-t.getTimezoneOffset());return t.toISOString().slice(0,10)};
+const pnum=v=>{v=String(v==null?'':v).trim().replace(/\s|R\$|L/gi,'');if(!v)return NaN;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v)};
+const NATIVE=!!(window.NativeApp&&window.NativeApp.isNative);
+const BUILD=parseInt('__BUILD__',10);
+const LS='diario.v1', LSB='diario.v1.copia', LSS='diario.v1.semeado';
+
+/* Abastecimentos que já estavam no Diário (17/12/2026): 9 estimados + o de hoje */
+const SEED=[
+ {id:'est-01',data:'2026-10-18',km:52,litros:30,valor:221.7,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-02',data:'2026-10-25',km:514,litros:43.9,valor:324.42,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-03',data:'2026-10-31',km:977,litros:44.93,valor:332.03,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-04',data:'2026-11-07',km:1473,litros:43.98,valor:325.01,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-05',data:'2026-11-14',km:1916,litros:44.04,valor:325.46,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-06',data:'2026-11-20',km:2410,litros:44.9,valor:331.81,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-07',data:'2026-11-27',km:2873,litros:45.95,valor:339.57,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-08',data:'2026-12-04',km:3328,litros:44.12,valor:326.05,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'est-09',data:'2026-12-10',km:3822,litros:44.38,valor:327.97,posto:'Estimado (Shell V-Power)',estimado:true},
+ {id:'real-20261217',data:'2026-12-17',km:4293,litros:45.38,valor:335.35,posto:'Shell V-Power · Av. Presidente Kennedy, 7678',estimado:false}
+];
+
+let items=[], editing=null;
+function load(){
+  let v=null;
+  try{v=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+  if(!Array.isArray(v)||!v.length){try{const b=JSON.parse(localStorage.getItem(LSB)||'null');if(Array.isArray(b)&&b.length)v=b}catch(e){}}
+  if(!Array.isArray(v)) v=[];
+  let seeded=false;try{seeded=localStorage.getItem(LSS)==='1'}catch(e){}
+  if(!v.length&&!seeded){v=SEED.map(e=>({...e}));try{localStorage.setItem(LSS,'1')}catch(e){}}
+  items=v.filter(valid);
+  persist();
+}
+function valid(e){return e&&typeof e==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(e.data)&&e.km>=0&&e.litros>0&&e.valor>0}
+function persist(){
+  const s=JSON.stringify(items);
+  try{localStorage.setItem(LS,s);localStorage.setItem(LSB,s)}catch(e){toast('Não consegui salvar no aparelho!')}
+}
+
+function enrich(list){
+  const s=[...list].sort((a,b)=>a.km-b.km||a.data.localeCompare(b.data));
+  return s.map((e,i)=>{const p=s[i-1];const rod=p?e.km-p.km:null;
+    return {...e,rod,cons:(rod&&rod>0)?rod/e.litros:null,ppl:e.valor/e.litros}});
+}
+function render(){
+  const rows=enrich(items);
+  const tot=rows.reduce((a,e)=>a+e.valor,0), lit=rows.reduce((a,e)=>a+e.litros,0);
+  $('sTotal').textContent=brl(tot);
+  $('sCount').textContent=rows.length+' abastecimento'+(rows.length===1?'':'s');
+  $('sLitros').textContent=num(lit)+' L';
+  $('sPreco').textContent=lit?brl(tot/lit)+'/L médio':'—';
+  const wc=rows.filter(e=>e.cons), kmR=wc.reduce((a,e)=>a+e.rod,0), lC=wc.reduce((a,e)=>a+e.litros,0), vC=wc.reduce((a,e)=>a+e.valor,0);
+  $('sCons').textContent=lC?num(kmR/lC,1)+' km/L':'—';
+  $('sKm').textContent=kmR.toLocaleString('pt-BR')+' km rodados';
+  $('sCkm').textContent=kmR?brl(vC/kmR)+'/km':'—';
+  const last=rows[rows.length-1];
+  $('sLastKm').textContent=last?last.km.toLocaleString('pt-BR')+' km':'—';
+  $('sLast').textContent=last?'em '+fmtDate(last.data):'sem registros';
+  $('status').innerHTML='Salvo <b>neste aparelho</b>';
+
+  const box=$('rows');box.textContent='';
+  if(!rows.length){const p=document.createElement('p');p.className='note';p.textContent='Nenhum abastecimento ainda. Preencha ao lado e toque em Salvar.';box.appendChild(p)}
+  [...rows].reverse().forEach(e=>{
+    const d=document.createElement('div');d.className='item';
+    const top=document.createElement('div');top.className='top';
+    const dd=document.createElement('span');dd.className='d';dd.textContent=fmtDate(e.data);
+    const km=document.createElement('span');km.className='km';km.textContent=e.km.toLocaleString('pt-BR')+' km';
+    top.append(dd,km);
+    if(e.estimado){const p=document.createElement('span');p.className='pill';p.textContent='estimado';top.appendChild(p)}
+    const val=document.createElement('div');val.className='val';val.textContent=brl(e.valor);
+    const det=document.createElement('div');det.className='det';
+    [['',num(e.litros)+' L'],['R$/L ',num(e.ppl,3)],['rodou ',e.rod!=null?e.rod.toLocaleString('pt-BR')+' km':'—'],['',e.cons?num(e.cons,1)+' km/L':'— km/L']].forEach(([a,b])=>{const s=document.createElement('span');s.textContent=a;const bb=document.createElement('b');bb.textContent=b;s.appendChild(bb);det.appendChild(s)});
+    const po=document.createElement('div');po.className='posto';po.textContent=e.posto||'';
+    const acts=document.createElement('div');acts.className='acts';
+    const b1=document.createElement('button');b1.type='button';b1.textContent='Editar';b1.onclick=()=>startEdit(e.id);
+    const b2=document.createElement('button');b2.type='button';b2.className='del';b2.textContent='Excluir';b2.onclick=()=>askDel(e.id,b2);
+    acts.append(b1,b2);
+    d.append(top,val,det,po,acts);box.appendChild(d);
+  });
+  const dl=$('postos');dl.textContent='';
+  [...new Set(items.map(e=>e.posto).filter(p=>p&&!/^Estimado/.test(p)))].sort().forEach(p=>{const o=document.createElement('option');o.value=p;dl.appendChild(o)});
+  drawChart(rows.filter(e=>e.cons));
+}
+function drawChart(pts){
+  const box=$('chart');
+  if(!pts.length){box.innerHTML='<p class="note">O gráfico aparece a partir do segundo abastecimento.</p>';return}
+  const W=640,H=210,L=40,R=16,T=18,B=30,vals=pts.map(p=>p.cons);
+  let lo=Math.max(0,Math.floor(Math.min(...vals)-1)),hi=Math.ceil(Math.max(...vals)+1);
+  const x=i=>pts.length===1?(L+W-R)/2:L+(W-L-R)*i/(pts.length-1), y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Consumo em km por litro">';
+  [lo,(lo+hi)/2,hi].forEach(t=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t)+'" y2="'+y(t)+'" stroke="#26372f"/><text x="'+(L-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11" fill="#93a39a">'+num(t,1)+'</text>'});
+  const line=pts.map((p,i)=>x(i)+','+y(p.cons)).join(' ');
+  if(pts.length>1){s+='<polygon points="'+x(0)+','+(H-B)+' '+line+' '+x(pts.length-1)+','+(H-B)+'" fill="#3cc08f" opacity=".14"/><polyline points="'+line+'" fill="none" stroke="#3cc08f" stroke-width="2.5" stroke-linejoin="round"/>'}
+  pts.forEach((p,i)=>{const l=i===pts.length-1;s+='<circle cx="'+x(i)+'" cy="'+y(p.cons)+'" r="'+(l?5:3.5)+'" fill="'+(l?'#f5b53a':(p.estimado?'#8f8fd6':'#3cc08f'))+'"/>';
+    if(pts.length<=12||l)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="11" fill="#93a39a">'+fmtDate(p.data).slice(0,5)+'</text>'});
+  const lp=pts[pts.length-1];
+  s+='<text x="'+Math.min(x(pts.length-1),W-R-4)+'" y="'+(y(lp.cons)-10)+'" text-anchor="end" font-size="13" font-weight="700" fill="#f5b53a">'+num(lp.cons,1)+'</text></svg>';
+  box.innerHTML=s;
+}
+function updateCalc(){
+  const l=pnum($('litros').value),v=pnum($('valor').value),k=pnum($('km').value),p=[];
+  if(l>0&&v>0)p.push(brl(v/l)+' por litro');
+  const prev=enrich(items).filter(e=>e.id!==editing&&e.km<k).pop();
+  if(prev&&k>prev.km){p.push((k-prev.km).toLocaleString('pt-BR')+' km desde o último');if(l>0)p.push(num((k-prev.km)/l,1)+' km/L')}
+  $('calc').textContent=p.join(' · ');
+}
+function setMsg(id,t,cls){const m=$(id);m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2800)}
+function resetForm(){
+  editing=null;$('form').reset();$('data').value=today();
+  const last=enrich(items).pop(); if(last&&!$('posto').value&&!/^Estimado/.test(last.posto||'')) $('posto').value=last.posto||'';
+  $('formTitle').textContent='Novo abastecimento';$('save').textContent='Salvar';$('cancel').classList.add('hidden');updateCalc();
+}
+function startEdit(id){
+  const e=items.find(i=>i.id===id);if(!e)return;editing=id;
+  $('data').value=e.data;$('km').value=e.km;$('litros').value=String(e.litros).replace('.',',');$('valor').value=e.valor.toFixed(2).replace('.',',');$('posto').value=e.posto||'';
+  $('formTitle').textContent='Editando '+fmtDate(e.data);$('save').textContent='Salvar alterações';$('cancel').classList.remove('hidden');
+  updateCalc();$('form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function askDel(id,b){
+  if(b.dataset.c){items=items.filter(i=>i.id!==id);persist();render();toast('Excluído');if(editing===id)resetForm();return}
+  b.dataset.c='1';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Excluir'}},3000);
+}
+$('form').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const e={data:$('data').value,km:Math.round(pnum($('km').value)),litros:pnum($('litros').value),valor:Math.round(pnum($('valor').value)*100)/100,posto:$('posto').value.trim(),estimado:false};
+  if(!valid(e)){setMsg('msg','Preencha dia, KM, litros e valor.','err');return}
+  const dup=items.find(i=>i.km===e.km&&i.id!==editing);
+  if(dup){setMsg('msg','Já existe um abastecimento com '+e.km.toLocaleString('pt-BR')+' km ('+fmtDate(dup.data)+').','err');return}
+  if(editing){const old=items.find(i=>i.id===editing);items=items.map(i=>i.id===editing?{...e,id:editing,estimado:old&&old.estimado&&old.km===e.km&&old.litros===e.litros&&old.valor===e.valor}:i)}
+  else items.push({...e,id:'a'+Date.now()});
+  persist();render();setMsg('msg',editing?'Alterações salvas.':'Abastecimento salvo.','ok');toast('Salvo no aparelho');resetForm();
+});
+$('cancel').onclick=()=>{resetForm();setMsg('msg','')};
+['km','litros','valor'].forEach(id=>$(id).addEventListener('input',updateCalc));
+
+/* ---- Backup / restaurar ---- */
+function backupText(){return JSON.stringify({app:'Diario de Abastecimento',versao:1,criadoEm:new Date().toISOString(),abastecimentos:[...items].sort((a,b)=>a.km-b.km)},null,1)}
+$('bkp').addEventListener('click',async()=>{
+  if(!items.length){setMsg('bmsg','Ainda não há abastecimentos.','err');return}
+  const name='diario-abastecimento-backup-'+today()+'.json', txt=backupText();
+  if(NATIVE){
+    try{
+      const N=window.NativeApp;
+      const r=await N.Filesystem.writeFile({path:name,data:txt,directory:N.Directory.Cache,encoding:N.Encoding.UTF8});
+      await N.Share.share({title:'Backup do Diário de Abastecimento',text:'Backup do Diário de Abastecimento ('+fmtDate(today())+')',files:[r.uri],dialogTitle:'Guardar o backup em…'});
+      setMsg('bmsg','Backup pronto. Guarde no Google Drive ou mande para você no WhatsApp.','ok');
+    }catch(e){ if(!/cancel/i.test(String(e&&e.message||e))) setMsg('bmsg','Não consegui gerar o backup: '+(e&&e.message||e),'err'); }
+    return;
+  }
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setMsg('bmsg','Arquivo de backup baixado.','ok')}
+  catch(e){setMsg('bmsg','Não consegui gerar o backup.','err')}
+});
+$('rest').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    const txt=await f.text();let j=JSON.parse(txt);const list=Array.isArray(j)?j:(j.abastecimentos||j.items||[]);
+    const have=new Set(items.map(i=>i.km));let add=0,skip=0;
+    list.forEach((e,i)=>{const n={id:String(e.id||('r'+Date.now()+'_'+i)),data:String(e.data||''),km:Math.round(Number(e.km)),litros:Number(e.litros),valor:Number(e.valor),posto:String(e.posto||''),estimado:!!e.estimado};
+      if(!valid(n)||have.has(n.km)){skip++;return}have.add(n.km);items.push(n);add++});
+    persist();render();resetForm();
+    setMsg('bmsg',add?add+' abastecimento'+(add>1?'s':'')+' restaurado'+(add>1?'s':'')+(skip?' ('+skip+' já existia'+(skip>1?'m':'')+')':'')+'.':'Nada novo nesse arquivo ('+skip+' já existia'+(skip>1?'m':'')+').','ok');
+  }catch(e){setMsg('bmsg','Esse arquivo não é um backup do Diário.','err')}
+});
+
+/* ---- Atualização (só no app instalado) ---- */
+const REL_API='https://api.github.com/repos/adauto-projetos/diario-abastecimento/releases/latest';
+const APK_URL='https://github.com/adauto-projetos/diario-abastecimento/releases/latest/download/diario-abastecimento.apk';
+async function checkUpdate(manual){
+  if(!NATIVE||!isFinite(BUILD))return;
+  if(manual)$('upSt').textContent='Procurando…';
+  try{
+    const r=await fetch(REL_API,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),n=parseInt(String(j.tag_name||'').replace(/\D/g,''),10);
+    try{localStorage.setItem('diario.upChk',String(Date.now()))}catch(e){}
+    if(n>BUILD){$('upSt').textContent='Nova versão disponível (build '+n+').';$('upGo').classList.remove('hidden');if(!manual)toast('Tem atualização do Diário. Veja no fim da tela.')}
+    else if(manual){$('upSt').textContent='Você já está na versão mais nova.';$('upGo').classList.add('hidden')}
+  }catch(e){if(manual)$('upSt').textContent='Não consegui verificar agora. Confira a internet.'}
+}
+if(NATIVE&&isFinite(BUILD)){
+  $('upCard').classList.remove('hidden');$('upVer').textContent='build '+BUILD;
+  $('upChk').onclick=()=>checkUpdate(true);
+  $('upGo').onclick=()=>{toast('Baixando… Quando terminar, toque no arquivo e confirme a instalação.');location.href=APK_URL};
+  let lastChk=0;try{lastChk=+localStorage.getItem('diario.upChk')||0}catch(e){}
+  if(Date.now()-lastChk>6*3600e3)setTimeout(()=>checkUpdate(false),3000);
+}
+
+load();resetForm();render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.diarioabastecimento",
+  "appName": "Diário de Abastecimento",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
