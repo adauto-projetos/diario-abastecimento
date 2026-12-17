@@ -2,4 +2,5 @@
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-window.NativeApp = { isNative: Capacitor.isNativePlatform(), Filesystem, Directory, Encoding, Share };
+import { EmailComposer } from 'capacitor-email-composer';
+window.NativeApp = { isNative: Capacitor.isNativePlatform(), Filesystem, Directory, Encoding, Share, EmailComposer };

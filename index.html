@@ -66,6 +66,13 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .chart svg{width:100%;height:auto;display:block}
 .note{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 .hidden{display:none!important}
+.ver{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.ver span{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.ver button{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:99px;padding:6px 14px;font-weight:700;font-size:13px;min-height:34px}
+.ver button.new{background:var(--amber);border-color:var(--amber);color:#1a1100}
+.banner{background:#2a2410;border:1px solid var(--amber);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner b{color:var(--amber)}
+select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;min-height:52px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#eef5f0;color:#0b1411;padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 /* multimídia / paisagem */
@@ -83,8 +90,10 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
       <h1>Diário de <span>Abastecimento</span></h1>
       <div class="sub">Saveiro · KM, litros e valor de cada parada<small>criado por Adauto</small></div>
     </div>
-    <div class="status" id="status"></div>
+    <div><div class="status" id="status"></div><div class="ver"><span id="verTag">versão web</span><button type="button" id="updBtn" class="hidden">Atualizar</button></div></div>
   </header>
+
+  <div class="banner hidden" id="bkpBanner"><span>💾 <b>Hora do backup</b> · <span id="bkpAgo"></span></span><button type="button" class="btn amber" id="bkpNow">📧 Enviar por e-mail</button></div>
 
   <section class="lcd" aria-label="Resumo">
     <div><small>Total gasto</small><b id="sTotal">R$ 0,00</b><em id="sCount">0 abastecimentos</em></div>
@@ -115,25 +124,23 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 
       <section class="panel">
         <h2>Backup (para não perder nada)</h2>
-        <div class="actions" style="margin-top:0">
-          <button type="button" class="btn amber" id="bkp">💾 Fazer backup</button>
+        <div class="grid">
+          <div class="f full"><label for="bEmail">Seu e-mail para o backup</label><input type="email" id="bEmail" inputmode="email" autocomplete="email" placeholder="seu@email.com" style="font-family:var(--body);font-size:16px"></div>
+          <div class="f full"><label for="bFreq">Lembrar de fazer backup</label><select id="bFreq"><option value="1">Todo dia</option><option value="7">Toda semana</option><option value="0">Não lembrar</option></select></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn pri" id="bMail">📧 Enviar backup por e-mail</button>
+        </div>
+        <div class="actions" style="margin-top:8px">
+          <button type="button" class="btn" id="bkp">💾 Drive / WhatsApp</button>
           <label class="btn" for="rest" style="text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)">📂 Restaurar backup</label>
           <input type="file" id="rest" accept=".json,application/json,text/plain,*/*" class="hidden">
         </div>
-        <p class="note" id="bkpNote">Os abastecimentos ficam salvos neste aparelho. O <b>backup</b> gera um arquivo com tudo: mande para o seu Google Drive ou para o seu WhatsApp. Num celular novo, instale o app e toque em <b>Restaurar backup</b>.</p>
+        <p class="note">O botão <b>Enviar backup por e-mail</b> abre o seu e-mail já com o endereço acima e o arquivo do backup anexado: é só tocar em enviar. No dia do lembrete, aparece um aviso no topo do app. <span id="bLast"></span><br>Num celular novo, instale o app, abra o anexo do e-mail e use <b>Restaurar backup</b>.</p>
         <div class="msg" id="bmsg" role="status"></div>
       </section>
 
-      <section class="panel hidden" id="upCard">
-        <h2>Atualização do app · <span id="upVer"></span></h2>
-        <div class="actions" style="margin-top:0">
-          <button type="button" class="btn" id="upChk">Procurar atualização</button>
-          <button type="button" class="btn pri hidden" id="upGo">Baixar e instalar</button>
-        </div>
-        <div class="msg" id="upSt"></div>
-      </section>
     </div>
-
     <div style="display:grid;gap:14px">
       <section class="panel">
         <h2>Consumo (km/L) por abastecimento</h2>
@@ -300,13 +307,48 @@ $('bkp').addEventListener('click',async()=>{
       const N=window.NativeApp;
       const r=await N.Filesystem.writeFile({path:name,data:txt,directory:N.Directory.Cache,encoding:N.Encoding.UTF8});
       await N.Share.share({title:'Backup do Diário de Abastecimento',text:'Backup do Diário de Abastecimento ('+fmtDate(today())+')',files:[r.uri],dialogTitle:'Guardar o backup em…'});
-      setMsg('bmsg','Backup pronto. Guarde no Google Drive ou mande para você no WhatsApp.','ok');
+      markBackup();setMsg('bmsg','Backup pronto. Guarde no Google Drive ou mande para você no WhatsApp.','ok');
     }catch(e){ if(!/cancel/i.test(String(e&&e.message||e))) setMsg('bmsg','Não consegui gerar o backup: '+(e&&e.message||e),'err'); }
     return;
   }
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setMsg('bmsg','Arquivo de backup baixado.','ok')}
   catch(e){setMsg('bmsg','Não consegui gerar o backup.','err')}
 });
+const LSE='diario.v1.email', LSF='diario.v1.freq', LSL='diario.v1.ultimoBackup';
+const lsg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}, lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+$('bEmail').value=lsg(LSE,''); $('bFreq').value=lsg(LSF,'7');
+$('bEmail').addEventListener('change',()=>lss(LSE,$('bEmail').value.trim()));
+$('bFreq').addEventListener('change',()=>{lss(LSF,$('bFreq').value);checkReminder()});
+function markBackup(){lss(LSL,String(Date.now()));checkReminder()}
+function checkReminder(){
+  const last=+lsg(LSL,'0')||0, freq=+lsg(LSF,'7'), days=last?Math.floor((Date.now()-last)/864e5):null;
+  $('bLast').textContent=last?'Último backup: '+new Date(last).toLocaleDateString('pt-BR')+'.':'Nenhum backup feito ainda.';
+  const due=freq>0&&items.length&&(!last||Date.now()-last>=freq*864e5);
+  $('bkpBanner').classList.toggle('hidden',!due);
+  $('bkpAgo').textContent=last?(days===0?'hoje':'último foi há '+days+' dia'+(days>1?'s':'')):'você ainda não fez nenhum';
+}
+function b64utf8(t){return btoa(unescape(encodeURIComponent(t)))}
+async function sendMail(){
+  const to=$('bEmail').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){setMsg('bmsg','Digite o seu e-mail no campo acima.','err');$('bEmail').focus();$('bEmail').scrollIntoView({behavior:'smooth',block:'center'});return}
+  lss(LSE,to);
+  if(!items.length){setMsg('bmsg','Ainda não há abastecimentos.','err');return}
+  const name='diario-abastecimento-backup-'+today()+'.json', txt=backupText();
+  const rows=enrich(items), tot=rows.reduce((a,e)=>a+e.valor,0), last=rows[rows.length-1];
+  const subject='Backup Diário de Abastecimento – '+fmtDate(today());
+  const body='Backup do Diário de Abastecimento da Saveiro.\n\n'+rows.length+' abastecimentos · total '+brl(tot)+'\nÚltimo: '+fmtDate(last.data)+' · '+last.km.toLocaleString('pt-BR')+' km\n\nPara recuperar: instale o app, baixe o anexo '+name+' e toque em "Restaurar backup".';
+  const N=window.NativeApp;
+  if(NATIVE&&N.EmailComposer){
+    try{
+      await N.EmailComposer.open({to:[to],subject,body,attachments:[{type:'base64',path:b64utf8(txt),name}]});
+      markBackup();setMsg('bmsg','E-mail aberto com o backup anexado. Confira e toque em enviar.','ok');
+    }catch(e){setMsg('bmsg','Não consegui abrir o e-mail: '+(e&&e.message||e)+'. Use "Drive / WhatsApp".','err')}
+    return;
+  }
+  location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body+'\n\n--- backup ---\n'+txt);
+  markBackup();
+}
+$('bMail').onclick=sendMail; $('bkpNow').onclick=sendMail;
 $('rest').addEventListener('change',async ev=>{
   const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{
@@ -324,24 +366,26 @@ const REL_API='https://api.github.com/repos/adauto-projetos/diario-abastecimento
 const APK_URL='https://github.com/adauto-projetos/diario-abastecimento/releases/latest/download/diario-abastecimento.apk';
 async function checkUpdate(manual){
   if(!NATIVE||!isFinite(BUILD))return;
-  if(manual)$('upSt').textContent='Procurando…';
   try{
     const r=await fetch(REL_API,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
     const j=await r.json(),n=parseInt(String(j.tag_name||'').replace(/\D/g,''),10);
-    try{localStorage.setItem('diario.upChk',String(Date.now()))}catch(e){}
-    if(n>BUILD){$('upSt').textContent='Nova versão disponível (build '+n+').';$('upGo').classList.remove('hidden');if(!manual)toast('Tem atualização do Diário. Veja no fim da tela.')}
-    else if(manual){$('upSt').textContent='Você já está na versão mais nova.';$('upGo').classList.add('hidden')}
-  }catch(e){if(manual)$('upSt').textContent='Não consegui verificar agora. Confira a internet.'}
+    if(n>BUILD){newBuild=n;const ub=$('updBtn');ub.textContent='⬇ Instalar versão 1.'+n;ub.classList.add('new');toast('Tem versão nova do app: 1.'+n+'. Toque em "Instalar" no topo.')}
+    else if(manual)toast('Você já está na versão mais nova (1.'+BUILD+').');
+  }catch(e){if(manual)toast('Não consegui verificar agora. Confira a internet.')}
 }
+let newBuild=0;
 if(NATIVE&&isFinite(BUILD)){
-  $('upCard').classList.remove('hidden');$('upVer').textContent='build '+BUILD;
-  $('upChk').onclick=()=>checkUpdate(true);
-  $('upGo').onclick=()=>{toast('Baixando… Quando terminar, toque no arquivo e confirme a instalação.');location.href=APK_URL};
-  let lastChk=0;try{lastChk=+localStorage.getItem('diario.upChk')||0}catch(e){}
-  if(Date.now()-lastChk>6*3600e3)setTimeout(()=>checkUpdate(false),3000);
+  $('verTag').textContent='Versão 1.'+BUILD;
+  const ub=$('updBtn'); ub.classList.remove('hidden');
+  ub.onclick=async()=>{
+    if(newBuild>BUILD){toast('Baixando a versão 1.'+newBuild+'… Quando terminar, toque no arquivo e confirme a instalação.');location.href=APK_URL;return}
+    ub.textContent='Procurando…';await checkUpdate(true);
+    if(!(newBuild>BUILD))ub.textContent='Atualizar';
+  };
+  setTimeout(()=>checkUpdate(false),2500);
 }
 
-load();resetForm();render();
+load();resetForm();render();checkReminder();
 })();
 </script>
 </body>
